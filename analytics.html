@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Analytics | Comparative Insights</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-[#0f172a] text-slate-200">
+    <nav class="backdrop-blur-md bg-slate-900/50 p-4 border-b border-slate-700 flex justify-between px-10">
+        <span class="font-black tracking-tighter text-white">ECO<span class="text-emerald-500">ANALYSIS</span></span>
+        <div class="space-x-8 text-sm uppercase font-bold">
+            <a href="index.html" class="hover:text-emerald-400">Tracker</a>
+            <a href="analytics.html" class="text-emerald-400 border-b-2 border-emerald-400 pb-1">Analytics</a>
+            <a href="leaderboard.html" class="hover:text-emerald-400">Leaderboard</a>
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-10">
+        <div class="grid lg:grid-cols-3 gap-8">
+            <div class="bg-gradient-to-br from-emerald-600 to-teal-800 p-8 rounded-3xl shadow-xl">
+                <p class="text-emerald-100 text-xs font-bold uppercase tracking-widest mb-2">Personal Impact Report</p>
+                <h1 id="dispName" class="text-3xl font-black text-white mb-6 underline">...</h1>
+                <div class="space-y-1">
+                    <span id="totalScore" class="text-6xl font-black">0</span>
+                    <span class="text-xl font-bold block opacity-80 text-emerald-100">kg CO2e / Month</span>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2 bg-slate-800 border border-slate-700 p-8 rounded-3xl">
+                <h3 class="text-xl font-bold mb-6">Detailed Emission Breakdown</h3>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-6" id="breakdownGrid"></div>
+            </div>
+
+            <div class="bg-slate-800 p-8 rounded-3xl border h-96 shadow-lg border-slate-700">
+                <h3 class="text-sm font-bold uppercase tracking-widest text-slate-400 mb-4">You vs. Campus Average</h3>
+                <canvas id="compBar"></canvas>
+            </div>
+
+            <div class="bg-slate-800 p-8 rounded-3xl border h-96 shadow-lg border-slate-700">
+                <h3 class="text-sm font-bold uppercase tracking-widest text-slate-400 mb-4">Impact Distribution</h3>
+                <canvas id="doughnut"></canvas>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const u = JSON.parse(localStorage.getItem('currentEcoUser'));
+        const hall = JSON.parse(localStorage.getItem('campusHall')) || [];
+        if(!u) window.location.href = "index.html";
+
+        const campusAvg = hall.length > 0 ? (hall.reduce((s, e) => s + e.score, 0) / hall.length) : u.score;
+
+        document.getElementById('dispName').innerText = u.name;
+        document.getElementById('totalScore').innerText = u.score.toFixed(0);
+
+        const items = [
+            { label: 'Transport', val: u.breakdown.transport, color: 'text-blue-400' },
+            { label: 'Electricity', val: u.breakdown.electricity, color: 'text-yellow-400' },
+            { label: 'Dietary', val: u.breakdown.dietary, color: 'text-emerald-400' }
+        ];
+
+        document.getElementById('breakdownGrid').innerHTML = items.map(i => `
+            <div class="bg-slate-900 p-4 rounded-2xl border border-slate-700">
+                <p class="text-slate-500 text-[10px] font-bold uppercase mb-1">${i.label}</p>
+                <p class="text-2xl font-bold ${i.color}">${i.val.toFixed(1)}kg</p>
+            </div>
+        `).join('');
+
+        const commonOptions = { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#94a3b8' } } } };
+
+        new Chart(document.getElementById('compBar'), {
+            type: 'bar',
+            data: { labels: ['You', 'Campus Avg', 'Global Avg'], datasets: [{ data: [u.score, campusAvg, 400], backgroundColor: ['#10b981', '#6366f1', '#334155'] }] },
+            options: commonOptions
+        });
+
+        new Chart(document.getElementById('doughnut'), {
+            type: 'doughnut',
+            data: { labels: ['Transport', 'Elec', 'Food'], datasets: [{ data: [u.breakdown.transport, u.breakdown.electricity, u.breakdown.dietary], backgroundColor: ['#60a5fa', '#facc15', '#10b981'] }] },
+            options: commonOptions
+        });
+    </script>
+</body>
+</html>
